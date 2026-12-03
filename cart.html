@@ -347,8 +347,16 @@
 
     .suggest-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .suggest-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (min-width: 900px) {
+      .suggest-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
 
     .suggest-card {
@@ -360,7 +368,7 @@
     }
 
     .suggest-img {
-      height: 130px;
+      height: 110px;
       background: var(--light-gray);
       display: flex;
       align-items: center;
@@ -1013,15 +1021,19 @@
           .from("products")
           .select("*")
           .eq("is_active", true)
-          .in("id", recentIds.slice(0, 8));
+          .in("id", recentIds.slice(0, 10));
 
         list = data || [];
 
         list.sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id));
       }
 
-      // Recently viewed na hon (naya visitor) to popular/featured products dikha dein.
-      if (list.length < 4) {
+      // Hamesha kam az kam 10 products dikhane ke liye baqi popular in-stock products se bharte hain
+      const TARGET = 10;
+
+      const hadRecent = list.length >= 2;
+
+      if (list.length < TARGET) {
 
         const excludeIds = list.map(p => p.id);
 
@@ -1031,16 +1043,16 @@
           .eq("is_active", true)
           .gt("stock", 0)
           .order("id")
-          .limit(8 - list.length);
+          .limit(TARGET - list.length);
 
         if (excludeIds.length) query = query.not("id", "in", "(" + excludeIds.join(",") + ")");
 
         const more = await query;
 
         list = list.concat(more.data || []);
+      }
 
-      } else {
-
+      if (hadRecent) {
         document.getElementById("suggestTitle").textContent = "Aapki pasand ke hisab se";
       }
 
