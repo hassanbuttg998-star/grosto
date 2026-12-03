@@ -613,6 +613,11 @@
       margin-bottom: 20px;
     }
 
+    .share-btn.fav-toggle { display: inline-flex; align-items: center; gap: 8px; }
+    .fav-toggle .fav-star { font-size: 18px; line-height: 1; color: #666; }
+    .fav-toggle.on { border-color: var(--yellow); background: #FFF8E1; }
+    .fav-toggle.on .fav-star { color: #E69500; }
+
     .perks {
       display: grid;
       gap: 10px;
@@ -1062,7 +1067,7 @@
             &#128172; Is product ko WhatsApp par order karein
           </a>
 
-          <button class="share-btn" onclick="shareProduct()">Share</button>
+          <button class="share-btn fav-toggle" id="favBtn" type="button" onclick="toggleFavorite()"><span class="fav-star">&#9734;</span> <span id="favLabel">Add to Favorites</span></button>
 
           <div class="perks">
             <div class="perk"><b>&#10003;</b> Cash on Delivery available</div>
@@ -1651,6 +1656,31 @@
 
     /* ================= SHARE ================= */
 
+    function updateFavBtn() {
+
+      var on = !!(product && window.GrostoFav && GrostoFav.has(product.id));
+      var b = document.getElementById("favBtn");
+
+      if (!b) return;
+
+      b.classList.toggle("on", on);
+      b.querySelector(".fav-star").innerHTML = on ? "&#9733;" : "&#9734;";
+      document.getElementById("favLabel").textContent = on ? "Favorites mein hai" : "Add to Favorites";
+    }
+
+    function toggleFavorite() {
+
+      if (!product || !window.GrostoFav) return;
+
+      var added = GrostoFav.toggle(product.id);
+
+      updateFavBtn();
+
+      showToast(added ? "Favorites mein add ho gaya \u2B50" : "Favorites se hata diya");
+    }
+
+    document.addEventListener("grosto-fav-change", updateFavBtn);
+
     function shareProduct() {
 
       var url = window.location.href;
@@ -1858,6 +1888,8 @@
       product = res.data;
 
       renderProduct();
+
+      updateFavBtn();
 
       loadWhatsAppOrder();
 
