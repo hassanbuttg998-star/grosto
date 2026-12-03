@@ -446,3 +446,104 @@
   })();
 
 })();
+
+
+/* =========================================================
+   GROSTO - Favorites (localStorage, no signup)
+   - window.GrostoFav.has/toggle/list
+   - Header mein cart ke bagal mein star button (khud lag jata hai)
+   - Mobile menu mein "Favorites" link
+   ========================================================= */
+
+(function () {
+
+  var KEY = "grostoFavorites";
+
+  function read() {
+    try {
+      var a = JSON.parse(localStorage.getItem(KEY));
+      return Array.isArray(a) ? a.map(Number).filter(Boolean) : [];
+    } catch (e) { return []; }
+  }
+
+  function write(a) {
+    try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {}
+    refresh();
+    try { document.dispatchEvent(new CustomEvent("grosto-fav-change")); } catch (e) {}
+  }
+
+  var Fav = window.GrostoFav = {
+    list: read,
+    has: function (id) { return read().indexOf(Number(id)) !== -1; },
+    toggle: function (id) {
+      id = Number(id);
+      var a = read(), i = a.indexOf(id);
+      if (i === -1) { a.unshift(id); } else { a.splice(i, 1); }
+      write(a);
+      return i === -1; // true = ab favorite hai
+    },
+    remove: function (id) {
+      write(read().filter(function (x) { return x !== Number(id); }));
+    }
+  };
+
+  var STAR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2.5 15.1 8.8 22 9.8 17 14.7 18.2 21.5 12 18.3 5.8 21.5 7 14.7 2 9.8 8.9 8.8 12 2.5"></polygon></svg>';
+
+  var st = document.createElement("style");
+  st.textContent =
+    ".gfav-btn{position:relative;display:flex;align-items:center;justify-content:center;margin-left:auto;border:1px solid #E3E6E4;background:#fff;color:#000;width:42px;height:42px;border-radius:10px;flex-shrink:0;cursor:pointer;text-decoration:none}" +
+    ".gfav-btn:hover{border-color:#1EAF59;color:#1EAF59}" +
+    ".gfav-btn.has svg{fill:#FFB300;stroke:#E69500}" +
+    ".gfav-btn + .cart-button,.gfav-btn + .header-cart-btn{margin-left:0}" +
+    ".gfav-badge{position:absolute;top:-6px;right:-6px;background:#FFB300;color:#000;font-size:11px;font-weight:900;min-width:18px;height:18px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 3px}";
+  document.head.appendChild(st);
+
+  function refresh() {
+    var n = read().length;
+    var badges = document.querySelectorAll(".gfav-badge");
+    for (var i = 0; i < badges.length; i++) {
+      badges[i].textContent = n;
+      badges[i].style.display = n ? "flex" : "none";
+    }
+    var btns = document.querySelectorAll(".gfav-btn");
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].classList.toggle("has", n > 0);
+    }
+  }
+
+  function inject() {
+
+    var cartBtn = document.querySelector(".header-cart-btn, .cart-button");
+
+    if (cartBtn && !document.querySelector(".gfav-btn")) {
+      var a = document.createElement("a");
+      a.className = "gfav-btn";
+      a.href = "favorites.html";
+      a.setAttribute("aria-label", "Favorites");
+      a.innerHTML = STAR + '<span class="gfav-badge">0</span>';
+      cartBtn.parentNode.insertBefore(a, cartBtn);
+    }
+
+    var menu = document.getElementById("mobileMenu");
+
+    if (menu && !menu.querySelector('a[href="favorites.html"]')) {
+      var link = document.createElement("a");
+      link.href = "favorites.html";
+      link.innerHTML = "&#11088; Favorites";
+      var cartLink = menu.querySelector('a[href="cart.html"]');
+      if (cartLink) { menu.insertBefore(link, cartLink); } else { menu.appendChild(link); }
+    }
+
+    refresh();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", inject);
+  } else {
+    inject();
+  }
+
+  window.addEventListener("storage", refresh);
+  window.addEventListener("pageshow", refresh);
+
+})();
